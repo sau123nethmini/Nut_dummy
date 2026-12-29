@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NutriNutz shop</title>
+<meta name="claude:search" content="Sample online shop for a premium nuts and dried fruits brand. Visitors browse eight products by pack size, build their own mix by dropping scoops into a glass jar, fill a cart and send the order as a WhatsApp message. Pistachio green and deep purple look, opening with nuts pouring past the headline into a bowl. Also: ecommerce demo, snack store, healthy nuts website.">
+<meta name="description" content="NutriNutz: healthy, premium nuts and dried fruits. Choose your packs or make your own mix, then order on WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/pistachio-one.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#shop">Skip to products</a>
+
+<header>
+  <a class="logo" href="#top">NutriNutz</a>
+  <nav aria-label="Main">
+    <a href="#shop">Shop</a>
+    <a href="#mix">Make a mix</a>
+    <a href="#order">How to order</a>
+  </nav>
+  <button id="cartOpen" class="btn dark" type="button" aria-haspopup="dialog">Cart <span id="cartCount">0</span></button>
+</header>
+
+<main id="top">
+  <section class="hero" id="hero">
+    <h1><span class="ln"><span>Healthy, premium</span></span> <span class="ln"><span>nuts and dried fruits</span></span></h1>
+    <div class="floats" id="floats" aria-hidden="true"></div>
+    <div class="heroPour" id="heroPour"><img src="img/pour-end.webp" width="720" height="720" alt="A white bowl filled with almonds, cashews, pistachios, walnuts and dried fruits"></div>
+    <div class="heroText">
+      <p>Pick a pack, or fill a jar with your own mix. Order in one WhatsApp message.</p>
+      <div class="row">
+        <a class="btn dark" href="#shop">Shop nuts and fruits</a>
+        <button class="btn line" id="pourAgain" type="button">Pour again</button>
+      </div>
+    </div>
+    <div class="heroPick">
+      <img src="img/mix.webp" width="800" height="640" alt="">
+      <p><b>The daily mix</b><span id="heroPrice"></span></p>
+      <button class="btn dark" type="button" data-add="mix" data-g="250" aria-label="Add the daily mix, 250 g, to cart">Add</button>
+    </div>
+  </section>
+
+  <section class="band" id="shop">
+    <div class="head">
+      <h2>Choose your packs</h2>
+      <div class="chips" role="group" aria-label="Filter products">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="nut" aria-pressed="false">Nuts</button>
+        <button type="button" data-f="fruit" aria-pressed="false">Dried fruits</button>
+      </div>
+    </div>
+    <p class="note">Sample prices and pictures.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="band daily" id="daily">
+    <img src="img/mix.webp" width="800" height="640" alt="A bowl of mixed almonds, cashews, pistachios, walnuts, raisins, cranberries and apricots" loading="lazy">
+    <div id="dailyCard"></div>
+  </section>
+
+  <section class="band mix" id="mix">
+    <div class="mixPick">
+      <h2>Make your own mix</h2>
+      <p>Tap to drop a 50 g scoop into the jar. It holds 10 scoops.</p>
+      <div class="scoops" id="scoops"></div>
+    </div>
+    <div class="jar">
+      <i class="lid"></i>
+      <b class="glass"></b>
+      <canvas id="jarPile" role="img" aria-label="Jar showing the scoops in your mix"></canvas>
+    </div>
+    <div class="mixSum">
+      <p class="big"><span id="mixG">0</span> g</p>
+      <ul id="mixList"></ul>
+      <p class="mixPrice" id="mixPrice" aria-live="polite"></p>
+      <button class="btn hot" id="mixAdd" type="button">Add mix to cart</button>
+      <div class="row">
+        <button class="btn line light" id="mixUndo" type="button">Undo scoop</button>
+        <button class="btn line light" id="mixEmpty" type="button">Empty jar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="band order" id="order">
+    <h2>How to order</h2>
+    <ol>
+      <li><h3>Fill your cart</h3><p>Choose the pack size for each product, or add a mix you made.</p></li>
+      <li><h3>Send it on WhatsApp</h3><p>Your items, total and address are written into the message for you.</p></li>
+      <li><h3>Get your confirmation</h3><p>NutriNutz replies with the delivery charge, the date and how to pay.</p></li>
+    </ol>
+    <button class="btn dark" id="cartOpen2" type="button">Open cart</button>
+  </section>
+</main>
+
+<footer>
+  <p class="logo">NutriNutz</p>
+  <nav aria-label="Footer"><a href="#shop">Shop</a><a href="#mix">Make a mix</a><a href="#order">How to order</a></nav>
+  <p>Sample website by Clover Studio</p>
+</footer>
+
+<dialog id="cart" data-lenis-prevent aria-labelledby="cartTitle">
+  <div class="cartTop"><h2 id="cartTitle">Your cart</h2><button class="btn line" id="cartClose" type="button">Close</button></div>
+  <div id="cartItems"></div>
+  <form id="cartForm" novalidate>
+    <p class="total"><span>Total before delivery</span><strong id="cartTotal"></strong></p>
+    <label for="cName">Name</label><input id="cName" autocomplete="name" required>
+    <label for="cPhone">Phone</label><input id="cPhone" type="tel" autocomplete="tel" required>
+    <label for="cAddr">Delivery address</label><textarea id="cAddr" rows="2" autocomplete="street-address" required></textarea>
+    <p id="cartMsg" role="status"></p>
+    <a class="btn hot" id="sendOrder" target="_blank" rel="noopener" href="https://wa.me/">Send order on WhatsApp</a>
+    <button class="btn line" id="copyOrder" type="button">Copy order</button>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+
+<script src="pour-video.js"></script>
+<script src="lenis.min.js"></script>
+<script src="matter.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
