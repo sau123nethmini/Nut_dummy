@@ -58,12 +58,12 @@ const buyBox = p => `
 $('grid').innerHTML = PRODUCTS.map(p => `
   <article class="card" data-type="${p.type}" style="view-transition-name:c-${p.id}">
     <div class="pic" style="background:${p.bg}">
-      ${[1, 2, 3].map(n => `<img class="pop p${n}" src="img/${p.id}-one${n > 1 ? n : ''}.webp" alt="">`).join('')}
-      <img class="bowl" src="img/${p.id}.webp" width="800" height="640" alt="A bowl of ${p.name.toLowerCase()}">
+      <img src="video/${p.id}.webp" width="560" height="700" alt="${p.name} floating above a bowl" loading="lazy">
+      ${calm ? '' : `<video data-src="video/${p.id}.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>`}
     </div>
     <h3>${p.name}</h3><p>${p.text}</p>${buyBox(p)}
   </article>`).join('');
-$('dailyCard').innerHTML = `<h2>${DAILY.name}</h2><p>${DAILY.text}</p>${buyBox(DAILY)}`;
+$('dailyCard').innerHTML = `<h2>${DAILY.name}</h2><p>${DAILY.text}</p>${buyBox(DAILY)}<button class="btn line" id="pourAgain" type="button">Pour again</button>`;
 
 document.querySelectorAll('[data-price]').forEach(e => e.n = packPrice(find(e.dataset.price), 250));
 document.addEventListener('change', e => {
@@ -272,93 +272,113 @@ $('mixAdd').onclick = e => {
   fly(p.slice(0, 5).map(x => x[0]), e.currentTarget);
 };
 
-/* ---------- Opening: nuts pour into the bowl, in front of the headline ---------- */
-$('heroPrice').textContent = '250 g, ' + rs(packPrice(DAILY, 250));
-
-// The video holds colour (top) and transparency (bottom). A small WebGL program joins them.
-// If anything here is not supported, the still picture of the bowl simply stays.
-function startPour() {
-  const box = $('heroPour'), still = box.querySelector('img'), canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 720;
-  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true });
-  if (!gl) return;
-  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){float y=clamp(v.y,.002,.998)*.5;float a=texture2D(t,vec2(v.x,y+.5)).g;a=max(0.,(a-.012)/.988);vec3 c=min(texture2D(t,vec2(v.x,y)).rgb,vec3(a));gl_FragColor=vec4(c,a);}'));
-  gl.linkProgram(prog); gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const at = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(at);
-  gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-
-  const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-  const bytes = Uint8Array.from(atob(POUR_VIDEO), c => c.charCodeAt(0));
-  const sources = [URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })), 'data:video/mp4;base64,' + POUR_VIDEO];
-  let failed = false;
-  const paint = () => {
-    if (failed || v.readyState < 2) return;
-    try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (still.isConnected) still.replaceWith(canvas);
-    } catch { failed = true; next(); }
-  };
-  const loop = () => { paint(); if (!failed && !v.paused && !v.ended) requestAnimationFrame(loop); };
-  const next = () => { const s = sources.shift(); if (s) { failed = false; v.src = s; v.play().catch(() => {}); } else if (canvas.isConnected) canvas.replaceWith(still); };
-  v.addEventListener('playing', loop); v.addEventListener('ended', paint); v.addEventListener('error', next);
-  canvas.addEventListener('webglcontextlost', () => { failed = true; if (canvas.isConnected) canvas.replaceWith(still); });
-  setTimeout(next, 500); // the headline arrives first
-  $('pourAgain').onclick = () => {
-    canvas.classList.add('fade');
-    setTimeout(() => { v.currentTime = 0; v.play().catch(() => {}).finally(() => setTimeout(() => canvas.classList.remove('fade'), 60)); }, 450);
-  };
+/* ---------- Opening film: the burst plays once, then the nuts keep floating ---------- */
+const intro = $('intro'), idle = $('idle');
+if (calm) { intro.remove(); idle.remove(); }
+else {
+  intro.play().catch(() => { intro.hidden = true; }); // autoplay blocked: the finished picture shows instead
+  intro.addEventListener('error', () => { intro.hidden = true; });
+  intro.addEventListener('ended', () => {
+    idle.play().then(() => {
+      const show = () => idle.classList.add('on');
+      idle.requestVideoFrameCallback ? idle.requestVideoFrameCallback(show) : setTimeout(show, 80);
+    }).catch(() => {});
+  });
+  const seen = new IntersectionObserver(e => {
+    const v = intro.ended ? idle : intro;
+    if (e[0].isIntersecting) v.play().catch(() => {}); else v.pause();
+  });
+  seen.observe($('hero'));
 }
-if (calm) $('pourAgain').hidden = true; else startPour();
 
-/* ---------- Opening: nuts floating at different depths ---------- */
-// x, y in %, size in px, depth (how far it follows the pointer), blur in px
-const FLOATS = [
-  { id: 'almond-one', x: 5, y: 15, size: 92, d: 16, blur: 0, r: -20 },
-  { id: 'cashew-one', x: 13, y: 40, size: 74, d: 9, blur: 1, r: 30 },
-  { id: 'apricot-one', x: -4, y: 41, size: 130, d: 34, blur: 4, r: 0, near: 1 },
-  { id: 'pistachio-one', x: 88, y: 12, size: 104, d: 20, blur: 0, r: 15 },
-  { id: 'walnut-one', x: 93, y: 40, size: 160, d: 38, blur: 5, r: 40, near: 1 },
-  { id: 'cranberry-one', x: 80, y: 43, size: 44, d: 10, blur: .5, r: 0 },
-  { id: 'raisin-one', x: 22, y: 52, size: 40, d: 7, blur: 1, r: 60 }
-];
-$('floats').innerHTML = FLOATS.map((f, i) => `<div class="fl${f.near ? ' near' : ''}" style="left:${f.x}%;top:${f.y}%;width:clamp(${f.size * .55}px,${f.size / 13.6}vw,${f.size * 1.2}px);--d:${f.d};--r:${f.r}deg;--t:${3.6 + i * .55}s;--w:${-i * 1.3}s;--in:${.5 + i * .09}s"><div><img src="img/${f.id}.webp" alt="" style="filter:blur(${f.blur}px)"></div></div>`).join('');
-if (!calm) {
-  const hero = $('hero'), at = { x: 0, y: 0, s: 0 }, to = { x: 0, y: 0, s: 0 };
-  let on = 0;
-  const ease = () => {
+/* ---------- Close-up photos: scrolling wipes from one to the next ---------- */
+// Pictures: img/<id>-macro.webp
+const SHOTS = ['almond', 'pistachio', 'cashew', 'cranberry'];
+$('stage').innerHTML = SHOTS.map(id => { const p = find(id); return `
+  <article class="shot"><img src="img/${id}-macro.webp" width="1600" height="900" alt="Close-up of ${p.name.toLowerCase()}">
+    <div class="say"><h2><span>${p.name}</span></h2><div><p>${p.text}</p><b>${rs(packPrice(p, 250))} for 250 g<small>Sample price</small></b>
+    <button class="btn hot" type="button" data-add="${id}" data-g="250" aria-label="Add ${p.name}, 250 g, to cart">Add to cart</button></div></div>
+  </article>`; }).join('') + `<div class="ticks" aria-hidden="true">${SHOTS.map(() => '<i></i>').join('')}</div>`;
+const shots = [...document.querySelectorAll('.shot')], ticks = [...document.querySelectorAll('.ticks i')];
+$('story').style.height = `calc(100svh + ${(SHOTS.length - .4) * 72}svh)`;
+
+/* ---------- One loop drives everything tied to the scroll and the pointer ---------- */
+const clamp = v => Math.max(0, Math.min(1, v)), soft = v => v * v * (3 - 2 * v);
+const at = { x: 0, y: 0 }, to = { x: 0, y: 0 };
+let ticking = 0;
+function motion() {
+  ticking = 0;
+  const hero = $('hero').style, sy = clamp(scrollY / $('hero').offsetHeight);
+  if (!calm) {
     let far = 0;
     for (const k in at) { at[k] += (to[k] - at[k]) * .07; far = Math.max(far, Math.abs(to[k] - at[k])); }
-    hero.style.setProperty('--mx', at.x.toFixed(4)); hero.style.setProperty('--my', at.y.toFixed(4)); hero.style.setProperty('--sy', at.s.toFixed(4));
-    on = far > .001 ? requestAnimationFrame(ease) : 0;
+    if (scrollY < $('hero').offsetHeight) { hero.setProperty('--sy', sy.toFixed(4)); hero.setProperty('--mx', at.x.toFixed(4)); hero.setProperty('--my', at.y.toFixed(4)); }
+    if (far > .002) go();
+  }
+  document.querySelector('header').classList.toggle('off', $('shop').getBoundingClientRect().top < 70);
+  if (!calm) document.querySelectorAll('[data-par]').forEach(el => {
+    const b = el.parentNode.getBoundingClientRect();
+    if (b.top < innerHeight && b.bottom > 0) el.style.setProperty('--v', (((b.top + b.height / 2) / innerHeight - .5) * -1.1).toFixed(4));
+  });
+  const r = $('story').getBoundingClientRect(), view = $('stage').offsetHeight, x = clamp(-r.top / (r.height - view)) * (SHOTS.length - .4);
+  if (r.top < innerHeight && r.bottom > 0) shots.forEach((s, i) => {
+    // each photo wipes in during the last 55% of the one before it, then its words rise
+    let p = i ? soft(clamp((x - i + .55) / .55)) : 1, q = clamp(x - i), say = i ? soft(clamp((x - i + .34) / .4)) : soft(clamp(1 - r.top / innerHeight * 1.6));
+    if (calm) { p = Math.round(p); q = 0; say = p; }
+    s.style.setProperty('--p', p.toFixed(4)); s.style.setProperty('--q', q.toFixed(4)); s.style.setProperty('--s', say.toFixed(4));
+    s.inert = x < i - .2 || x > i + .85;
+    ticks[i].style.setProperty('--t', clamp(x - i + (i === SHOTS.length - 1 ? x - i : 0)).toFixed(3));
+  });
+}
+function go() { ticking ||= requestAnimationFrame(motion); }
+addEventListener('scroll', go, { passive: true }); addEventListener('resize', go);
+$('hero').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; to.x = e.clientX / innerWidth * 2 - 1; to.y = e.clientY / innerHeight * 2 - 1; go(); });
+$('hero').addEventListener('pointerleave', () => { to.x = to.y = 0; go(); });
+go();
+
+/* ---------- Product films play only while they are on screen ---------- */
+const films = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting }) => {
+  if (!isIntersecting) return v.pause();
+  if (!v.src) { v.style.opacity = 0; v.addEventListener('playing', () => { v.style.opacity = 1; }, { once: true }); v.src = v.dataset.src; }
+  v.play().catch(() => {});
+}), { threshold: .25 });
+document.querySelectorAll('.pic video').forEach(v => films.observe(v));
+if (!calm) $('grid').addEventListener('pointermove', e => {
+  const pic = e.target.closest('.pic'); if (!pic || e.pointerType !== 'mouse') return;
+  const r = pic.getBoundingClientRect();
+  pic.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 12 + 'deg');
+  pic.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 10 + 'deg');
+  pic.onpointerleave = () => { pic.style.removeProperty('--rx'); pic.style.removeProperty('--ry'); };
+});
+
+/* ---------- The daily mix: nuts pour into the bowl when it comes into view ---------- */
+const pour = $('pour');
+if (calm) { pour.remove(); $('pourAgain').hidden = true; }
+else {
+  const near = new IntersectionObserver(e => {
+    if (e[0].isIntersecting) { near.disconnect(); pour.play().catch(() => { pour.hidden = true; }); }
+  }, { threshold: .4 });
+  near.observe(pour);
+  $('pourAgain').onclick = () => {
+    pour.hidden = false; pour.classList.add('fade');
+    setTimeout(() => { pour.currentTime = 0; pour.play().catch(() => {}).finally(() => pour.classList.remove('fade')); }, 450);
   };
-  const go = () => { on ||= requestAnimationFrame(ease); };
-  hero.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; to.x = e.clientX / innerWidth * 2 - 1; to.y = e.clientY / innerHeight * 2 - 1; go(); });
-  hero.addEventListener('pointerleave', () => { to.x = to.y = 0; go(); });
-  addEventListener('scroll', () => { if (scrollY < innerHeight * 1.3) { to.s = scrollY / innerHeight; go(); } }, { passive: true });
 }
 
-/* ---------- Sections ease in, header changes after the opening ---------- */
+/* ---------- Sections ease in ---------- */
 if (!calm && 'IntersectionObserver' in window) {
   const reveal = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
   }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.head,.card,#dailyCard,.mixPick,.jar,.mixSum,.order h2,.order li').forEach(el => {
+  document.querySelectorAll('.head h2,#dailyCard h2,.mixPick h2,.order h2,.end h2').forEach(el => {
+    el.innerHTML = `<span>${el.innerHTML}</span>`; el.classList.add('up'); reveal.observe(el);
+  });
+  document.querySelectorAll('.chips,.card,#dailyCard>:not(h2),.mixPick>:not(h2),.jar,.mixSum,.order li,.end .btn').forEach(el => {
     el.classList.add('rv');
     if (el.matches('.card,li')) el.style.setProperty('--d', [...el.parentNode.children].indexOf(el) % 4 * .09 + 's');
     reveal.observe(el);
   });
 }
-const past = new IntersectionObserver(e => document.querySelector('header').classList.toggle('off', !e[0].isIntersecting), { rootMargin: '-68px 0px 0px 0px' });
-past.observe($('hero'));
 
 /* ---------- Start ---------- */
 drawCart(); drawMix();

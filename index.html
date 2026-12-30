@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>NutriNutz shop</title>
-<meta name="claude:search" content="Sample online shop for a premium nuts and dried fruits brand. Visitors browse eight products by pack size, build their own mix by dropping scoops into a glass jar, fill a cart and send the order as a WhatsApp message. Pistachio green and deep purple look, opening with nuts pouring past the headline into a bowl. Also: ecommerce demo, snack store, healthy nuts website.">
+<meta name="claude:search" content="Sample online shop for a premium nuts and dried fruits brand. It opens with a slow-motion film of nuts bursting out of a pack, then full-screen close-up photos that change as you scroll. Visitors choose pack sizes, build their own mix in a glass jar, fill a cart and send the order as a WhatsApp message. Deep purple, pistachio green and apricot look. Also: ecommerce demo, snack store, healthy nuts website.">
 <meta name="description" content="NutriNutz: healthy, premium nuts and dried fruits. Choose your packs or make your own mix, then order on WhatsApp.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="img/pistachio-one.webp">
@@ -24,21 +24,23 @@
 
 <main id="top">
   <section class="hero" id="hero">
-    <h1><span class="ln"><span>Healthy, premium</span></span> <span class="ln"><span>nuts and dried fruits</span></span></h1>
-    <div class="floats" id="floats" aria-hidden="true"></div>
-    <div class="heroPour" id="heroPour"><img src="img/pour-end.webp" width="720" height="720" alt="A white bowl filled with almonds, cashews, pistachios, walnuts and dried fruits"></div>
+    <div class="film">
+      <img src="video/burst-end.webp" width="1280" height="720" alt="A NutriNutz pack with almonds, cashews, pistachios, walnuts and dried fruits bursting out of it">
+      <video id="intro" src="video/burst.mp4" poster="video/burst-start.webp" muted playsinline preload="auto" aria-hidden="true"></video>
+      <video id="idle" src="video/float.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    </div>
     <div class="heroText">
+      <h1><span class="ln"><span>Healthy,</span></span> <span class="ln"><span>premium</span></span> <span class="ln"><span>nuts and</span></span> <span class="ln"><span>dried fruits</span></span></h1>
       <p>Pick a pack, or fill a jar with your own mix. Order in one WhatsApp message.</p>
       <div class="row">
-        <a class="btn dark" href="#shop">Shop nuts and fruits</a>
-        <button class="btn line" id="pourAgain" type="button">Pour again</button>
+        <a class="btn hot" href="#shop">Shop nuts and fruits</a>
+        <a class="btn line light" href="#mix">Make your own mix</a>
       </div>
     </div>
-    <div class="heroPick">
-      <img src="img/mix.webp" width="800" height="640" alt="">
-      <p><b>The daily mix</b><span id="heroPrice"></span></p>
-      <button class="btn dark" type="button" data-add="mix" data-g="250" aria-label="Add the daily mix, 250 g, to cart">Add</button>
-    </div>
+  </section>
+
+  <section class="story" id="story" aria-label="A closer look">
+    <div class="stage" id="stage"></div>
   </section>
 
   <section class="band" id="shop">
@@ -54,8 +56,11 @@
     <div class="grid" id="grid"></div>
   </section>
 
-  <section class="band daily" id="daily">
-    <img src="img/mix.webp" width="800" height="640" alt="A bowl of mixed almonds, cashews, pistachios, walnuts, raisins, cranberries and apricots" loading="lazy">
+  <section class="daily" id="daily">
+    <div class="pourFilm">
+      <img src="video/pour-end.webp" width="1120" height="630" alt="A white bowl filled with mixed nuts and dried fruits on an orange set" loading="lazy">
+      <video id="pour" src="video/pour.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
+    </div>
     <div id="dailyCard"></div>
   </section>
 
@@ -82,7 +87,9 @@
     </div>
   </section>
 
-  <section class="band order" id="order">
+  <section class="order">
+    <div class="photo"><img data-par src="img/packs.webp" width="1500" height="900" alt="Three NutriNutz packs in apricot, green and red with nuts floating above them" loading="lazy"></div>
+    <div class="band" id="order">
     <h2>How to order</h2>
     <ol>
       <li><h3>Fill your cart</h3><p>Choose the pack size for each product, or add a mix you made.</p></li>
@@ -90,6 +97,12 @@
       <li><h3>Get your confirmation</h3><p>NutriNutz replies with the delivery charge, the date and how to pay.</p></li>
     </ol>
     <button class="btn dark" id="cartOpen2" type="button">Open cart</button>
+    </div>
+  </section>
+
+  <section class="end">
+    <img data-par src="img/mix-macro.webp" width="1600" height="900" alt="" loading="lazy">
+    <div><h2>Find your favourite</h2><a class="btn hot" href="#shop">Shop nuts and fruits</a></div>
   </section>
 </main>
 
@@ -114,7 +127,6 @@
 </dialog>
 <p id="toast" role="status"></p>
 
-<script src="pour-video.js"></script>
 <script src="lenis.min.js"></script>
 <script src="matter.min.js"></script>
 <script src="script.js"></script>
